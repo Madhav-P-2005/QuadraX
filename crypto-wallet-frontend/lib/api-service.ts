@@ -1,7 +1,7 @@
 // API Service Layer for Backend Integration
 // Handles all communication with the crypto-wallet-backend
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003'
 
 interface ApiResponse<T = any> {
   success: boolean
@@ -31,29 +31,20 @@ class ApiService {
         ...options,
       }
 
-      // Add Firebase auth token if available
+      // Add Firebase auth token if available and not in demo mode
       if (typeof window !== 'undefined') {
         try {
-          // Import Firebase auth service dynamically to avoid circular imports
           const { firebaseAuth } = await import('./firebase-auth')
           const token = await firebaseAuth.getIdToken()
 
-          if (token) {
+          if (token && token !== 'demo-token') {
             config.headers = {
               ...config.headers,
               Authorization: `Bearer ${token}`,
             }
           }
         } catch (error) {
-          console.warn('Failed to get Firebase token:', error)
-          // Fallback to localStorage if dynamic import fails
-          const token = localStorage.getItem('firebase_token')
-          if (token) {
-            config.headers = {
-              ...config.headers,
-              Authorization: `Bearer ${token}`,
-            }
-          }
+          // Silently handle import errors
         }
       }
 

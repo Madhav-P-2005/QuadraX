@@ -267,3 +267,46 @@ router.post('/custom-token', verifyFirebaseToken, async (req, res) => {
 });
 
 module.exports = router;
+
+/**
+ * @route POST /auth/event
+ * @desc Record auth events (signup/signin) for analytics/auditing
+ * @access Public (will include uid if Authorization header present)
+ */
+router.post('/event', optionalAuth, async (req, res) => {
+  try {
+    const { type, email } = req.body || {};
+    const allowed = ['signup', 'signin', 'logout'];
+    if (!type || !allowed.includes(type)) {
+      return res.status(400).json({ success: false, error: 'Invalid or missing type' });
+    }
+
+    const userId = req.user?.uid || null;
+    const ip = req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() || req.socket?.remoteAddress || null;
+    const userAgent = req.headers['user-agent'] || null;
+
+    try {
+      const { data, error } = await db
+        .from('auth_events')
+        .insert({
+          type,
+          email: email || null,
+          user_id: userId,
+          ip,
+          user_agent: userAgent,
+          created_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.warn('Auth event insert error (non-fatal):', error.message);
+      }
+    } catch (e) {
+      console.warn('Auth event logging failed (non-fatal):', e.message);
+    }
+
+    return res.json({ success: true, message: 'Event recorded' });
+  } catch (error) {
+    console.error('Error recording auth event:', error);
+    return res.status(500).json({ success: false, error: 'Failed to record event' });
+  }
+});

@@ -61,6 +61,8 @@ interface WalletContextType {
 
   // Demo/Testnet mode
   toggleDemoMode: () => void
+  // Local testnet key management (frontend-only for hackathon/testing)
+  saveLocalPrivateKey: (pk: string) => void
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined)
@@ -70,29 +72,65 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<WalletData | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
+  // Local testnet private key helpers (frontend only for hackathon/testing)
+  const LOCAL_PK_KEY = 'sproutwallet_testnet_pk'
+  const setLocalPrivateKey = (pk: string) => {
+    if (typeof window === 'undefined') return
+    try {
+      localStorage.setItem(LOCAL_PK_KEY, pk)
+    } catch (e) {
+      console.warn('Failed to store private key locally')
+    }
+  }
+  const getLocalPrivateKey = (): string | null => {
+    if (typeof window === 'undefined') return null
+    try {
+      return localStorage.getItem(LOCAL_PK_KEY)
+    } catch (e) {
+      return null
+    }
+  }
+
   // Initialize with demo data (fallback)
   useEffect(() => {
     // Set up Firebase auth listener
     const unsubscribe = firebaseAuth.onAuthStateChange((firebaseUser) => {
       if (firebaseUser) {
-        // Convert Firebase user to our User type
-        const userData: User = {
-          id: firebaseUser.uid,
-          name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
-          email: firebaseUser.email || '',
-          avatar: firebaseUser.photoURL || undefined,
-          preferences: {
-            currency: 'USD',
-            theme: 'light',
-            elai5Mode: true,
-            notifications: true
-          },
-          achievements: ['account-created']
+        if (firebaseUser.uid === 'demo-user-123') {
+          // Demo mode: set demo user and demo wallet so UI can render
+          const demoUser: User = {
+            id: 'demo-user-123',
+            name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Demo User',
+            email: firebaseUser.email || 'demo@cryptowallet.com',
+            avatar: firebaseUser.photoURL || undefined,
+            preferences: {
+              currency: 'USD',
+              theme: 'light',
+              elai5Mode: true,
+              notifications: true
+            },
+            achievements: ['account-created']
+          }
+          setUser(demoUser)
+          setDemoWallet()
+        } else {
+          // Real user: set user and load wallets from backend
+          const userData: User = {
+            id: firebaseUser.uid,
+            name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
+            email: firebaseUser.email || '',
+            avatar: firebaseUser.photoURL || undefined,
+            preferences: {
+              currency: 'USD',
+              theme: 'light',
+              elai5Mode: true,
+              notifications: true
+            },
+            achievements: ['account-created']
+          }
+          setUser(userData)
+          loadUserWallets()
         }
-        setUser(userData)
-
-        // Load user's wallets
-        loadUserWallets()
       } else {
         setUser(null)
         setWallet(null)
@@ -104,6 +142,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const loadUserWallets = async () => {
     try {
+      // Skip API calls in demo mode
+      if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY === 'demo-api-key') {
+        console.log('Demo mode: Skipping wallet API calls')
+        setWallet(null)
+        return
+      }
+
+      // Load real user wallets from backend
       const response = await apiService.getUserWallets()
       if (response.success && response.data && Array.isArray(response.data) && response.data.length > 0) {
         // Use the first wallet or primary wallet
@@ -112,12 +158,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // Load wallet balance and transactions
         await loadWalletData(primaryWallet.wallet_address)
       } else {
-        // No wallets found, create demo wallet
-        setDemoWallet()
+        // No wallets found - auto-provision a new wallet and link it
+        console.log('No wallets found for user - creating and linking a new wallet')
+        const created = await apiService.createWallet()
+        if (created.success && created.data && typeof created.data === 'object' && 'address' in created.data) {
+          const addr = (created.data as any).address
+          const linked = await apiService.linkWallet(addr)
+          if (linked.success) {
+            await loadWalletData(addr)
+          } else {
+            console.warn('Failed to link newly created wallet')
+            setWallet(null)
+          }
+        } else {
+          console.warn('Failed to auto-create wallet for user')
+          setWallet(null)
+        }
       }
     } catch (error) {
       console.error('Failed to load user wallets:', error)
-      setDemoWallet()
+      // Don't fall back to demo data - let user know they need to set up a wallet
+      setWallet(null)
     }
   }
 
@@ -125,7 +186,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       setIsLoading(true)
 
-      // Load balance
+      // Load real balance from backend
       const balanceResponse = await apiService.getBalance(address)
       const transactionsResponse = await apiService.getTransactionHistory(address, 20)
 
@@ -137,7 +198,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           balance: parseFloat(balanceData.balance?.eth || '0') || 0,
           balanceUSD: parseFloat(balanceData.balance?.usd || '0') || 0,
           network: 'sepolia', // Default to testnet
-          isDemoMode: true,
+          isDemoMode: false, // Real data, not demo
           transactions: transactionsResponse.success && transactionsResponse.data && Array.isArray(transactionsResponse.data)
             ? transactionsResponse.data.map((tx: any) => ({
                 id: tx.hash || tx.id,
@@ -155,11 +216,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
         setWallet(walletData)
       } else {
-        setDemoWallet()
+        // No balance data available
+        console.log('No balance data available for wallet:', address)
+        setWallet(null)
       }
     } catch (error) {
       console.error('Failed to load wallet data:', error)
-      setDemoWallet()
+      setWallet(null)
     } finally {
       setIsLoading(false)
     }
@@ -253,7 +316,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Failed to create wallet:', error)
-      setDemoWallet()
+      // Don't fall back to demo wallet
+      throw error
     } finally {
       setIsLoading(false)
     }
@@ -264,18 +328,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
     setIsLoading(true)
     try {
-      // In a real implementation, you'd need the private key
-      // For demo purposes, we'll simulate the transaction
-      const mockPrivateKey = '0x' + Math.random().toString(16).substring(2, 66)
+      // Hackathon/Testnet approach: use a locally stored testnet private key for signing on backend
+      const pk = getLocalPrivateKey()
+      if (!pk) {
+        throw new Error('Missing testnet private key. Please add your Sepolia private key in Settings to enable sending.')
+      }
 
-      const response = await apiService.sendTransaction(mockPrivateKey, to, amount.toString())
+      const response = await apiService.sendTransaction(pk, to, amount.toString())
 
       if (response.success) {
         // Update local wallet state
         setWallet(prev => prev ? {
           ...prev,
           balance: prev.balance - amount,
-          balanceUSD: (prev.balance - amount) * 2000,
+          balanceUSD: (prev.balance - amount) * 2000, // Rough USD conversion
           transactions: [{
             id: response.data && typeof response.data === 'object' && 'hash' in response.data ? (response.data as any).hash : `tx-${Date.now()}`,
             type: 'sent',
@@ -283,7 +349,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             amountUSD: amount * 2000,
             address: to,
             timestamp: new Date(),
-            status: 'confirmed',
+            status: 'pending', // Start as pending, backend will update
             description: 'Sent crypto',
             gasFee: 0.001
           }, ...prev.transactions]
@@ -367,7 +433,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     refreshBalance,
     updatePreferences,
     toggleELI5Mode,
-    toggleDemoMode
+    toggleDemoMode,
+    saveLocalPrivateKey: (pk: string) => setLocalPrivateKey(pk)
   }
 
   return (

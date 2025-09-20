@@ -26,17 +26,29 @@ class FirebaseAuthService {
 
   constructor() {
     try {
-      // Initialize Firebase if config is valid
-      if (firebaseConfig.apiKey !== 'demo-api-key') {
+      // Validate configuration
+      const isDemoMode = firebaseConfig.apiKey === "demo-api-key";
+      if (isDemoMode) {
+        console.warn("⚠️ Using demo Firebase config - authentication will be mocked");
+        console.warn("💡 To enable real authentication:");
+        console.warn("   1. Copy .env.local.example to .env.local");
+        console.warn("   2. Add your Firebase config values from Firebase Console");
+        console.warn("   3. Restart the development server");
+      } else {
+        console.log("✅ Firebase initialized with real configuration");
+      }
+
+      if (!isDemoMode) {
         const app = initializeApp(firebaseConfig);
         this.auth = getAuth(app);
-        console.log('✅ Firebase initialized successfully');
+        console.log('✅ Firebase Auth initialized successfully');
+        console.log('🔗 Connected to Firebase project:', firebaseConfig.projectId);
       } else {
-        console.warn('⚠️ Using demo Firebase config - authentication will be mocked');
         this.auth = null;
       }
     } catch (error) {
-      console.error('❌ Failed to initialize Firebase:', error);
+      console.error('❌ Failed to initialize Firebase Auth:', error);
+      console.warn('⚠️ Falling back to mock authentication');
       this.auth = null;
     }
   }
@@ -69,6 +81,37 @@ class FirebaseAuthService {
         await firebaseUpdateProfile(user, { displayName });
       }
 
+      // Get ID token for backend verification
+      const idToken = await user.getIdToken();
+
+      // Verify token with backend
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+
+      const verificationResult = await response.json();
+
+      if (!verificationResult.success) {
+        console.error('Backend verification failed:', verificationResult.message);
+        return {
+          success: false,
+          error: verificationResult.message || 'Account creation verification failed'
+        };
+      }
+
+      console.log('✅ User signed up and verified with backend');
+      // Fire-and-forget auth event (non-blocking)
+      try {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'signup', email })
+        }).catch(() => {})
+      } catch {}
       return { success: true };
     } catch (error: any) {
       console.error('Signup error:', error);
@@ -87,7 +130,39 @@ class FirebaseAuthService {
         return { success: true };
       }
 
-      await signInWithEmailAndPassword(this.auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(this.auth, email, password);
+
+      // Get ID token for backend verification
+      const idToken = await userCredential.user.getIdToken();
+
+      // Verify token with backend
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+
+      const verificationResult = await response.json();
+
+      if (!verificationResult.success) {
+        console.error('Backend verification failed:', verificationResult.message);
+        return {
+          success: false,
+          error: verificationResult.message || 'Authentication verification failed'
+        };
+      }
+
+      console.log('✅ User signed in and verified with backend');
+      // Fire-and-forget auth event (non-blocking)
+      try {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'signin', email })
+        }).catch(() => {})
+      } catch {}
       return { success: true };
     } catch (error: any) {
       console.error('Signin error:', error);
@@ -185,11 +260,17 @@ class FirebaseAuthService {
   // Get Firebase ID token for API calls
   async getIdToken(): Promise<string | null> {
     try {
-      if (!this.auth || !this.auth.currentUser) {
+      if (!this.auth) {
+        // Return demo token for demo mode
+        return 'demo-token';
+      }
+
+      const user = this.auth.currentUser;
+      if (!user) {
         return null;
       }
 
-      return await this.auth.currentUser.getIdToken();
+      return await user.getIdToken();
     } catch (error) {
       console.error('Error getting ID token:', error);
       return null;

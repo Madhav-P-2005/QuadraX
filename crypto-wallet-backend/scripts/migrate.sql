@@ -11,6 +11,17 @@ CREATE TABLE IF NOT EXISTS wallets (
   total_volume TEXT DEFAULT '0'
 );
 
+-- Auth events table (signup/signin/logout analytics)
+CREATE TABLE IF NOT EXISTS auth_events (
+  id BIGSERIAL PRIMARY KEY,
+  type TEXT NOT NULL, -- signup | signin | logout
+  email TEXT,
+  user_id TEXT, -- Firebase UID if available
+  ip TEXT,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Transactions table
 CREATE TABLE IF NOT EXISTS transactions (
   id BIGSERIAL PRIMARY KEY,
@@ -68,3 +79,4 @@ CREATE INDEX IF NOT EXISTS idx_gas_prices_timestamp ON gas_prices(timestamp);
 CREATE INDEX IF NOT EXISTS idx_user_wallets_user_id ON user_wallets(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_wallets_wallet_address ON user_wallets(wallet_address);
 CREATE INDEX IF NOT EXISTS idx_user_wallets_primary ON user_wallets(user_id, is_primary);
+CREATE INDEX IF NOT EXISTS idx_auth_events_created_at ON auth_events(created_at);

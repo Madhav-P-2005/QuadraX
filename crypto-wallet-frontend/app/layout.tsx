@@ -8,8 +8,8 @@ import { Navigation } from '../components/navigation'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'CryptoWallet for Newbies',
-  description: 'A beginner-friendly crypto wallet with simple explanations and safety features',
+  title: 'SPROUT-WALLET',
+  description: 'SPROUT-WALLET — a beginner-friendly crypto wallet with simple explanations and safety features',
 }
 
 export default function RootLayout({

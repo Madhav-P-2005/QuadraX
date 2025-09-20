@@ -18,7 +18,8 @@ class FirebaseService {
     try {
       // Check if Firebase credentials are provided and not null
       if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY && process.env.FIREBASE_SERVICE_ACCOUNT_KEY !== 'null') {
-        // Initialize with service account key (recommended for server)
+        // Initialize with service account key from environment variable
+        console.log('🔄 Initializing Firebase with service account key from environment...');
         const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
 
         admin.initializeApp({
@@ -27,15 +28,33 @@ class FirebaseService {
         });
 
         console.log('✅ Firebase Admin SDK initialized with service account');
+        firebaseInitialized = true;
+
+      } else if (process.env.FIREBASE_SERVICE_ACCOUNT_PATH) {
+        // Initialize with service account key from file path
+        console.log('🔄 Initializing Firebase with service account key from file...');
+        const serviceAccount = require(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
+
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccount),
+          projectId: serviceAccount.project_id
+        });
+
+        console.log('✅ Firebase Admin SDK initialized with service account file');
+        firebaseInitialized = true;
+
       } else {
         console.log('⚠️ Firebase service account key not configured - using mock authentication');
+        console.log('💡 To enable real authentication:');
+        console.log('   1. Set FIREBASE_SERVICE_ACCOUNT_KEY environment variable, OR');
+        console.log('   2. Set FIREBASE_SERVICE_ACCOUNT_PATH to path of service account JSON file');
         // Don't initialize Firebase - use mock responses
         return;
       }
 
-      firebaseInitialized = true;
     } catch (error) {
       console.error('❌ Failed to initialize Firebase:', error.message);
+      console.log('⚠️ Continuing with mock authentication for development');
       // Continue without Firebase for demo purposes
     }
   }

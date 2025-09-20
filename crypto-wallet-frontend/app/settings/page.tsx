@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -29,8 +31,10 @@ import {
 import { motion } from 'framer-motion'
 
 export default function SettingsPage() {
-  const { user, updatePreferences, toggleELI5Mode, toggleDemoMode, wallet } = useWallet()
+  const { user, updatePreferences, toggleELI5Mode, toggleDemoMode, wallet, saveLocalPrivateKey } = useWallet()
   const [isDarkMode, setIsDarkMode] = useState(false)
+  const [localPk, setLocalPk] = useState('')
+  const [pkSaved, setPkSaved] = useState<string>('')
 
   if (!user || !wallet) {
     return (
@@ -71,6 +75,21 @@ export default function SettingsPage() {
   const completedAchievements = achievements.filter(a => a.unlocked).length
   const totalAchievements = achievements.length
   const achievementProgress = (completedAchievements / totalAchievements) * 100
+
+  const handleSavePk = () => {
+    const trimmed = localPk.trim()
+    if (!trimmed) return
+    // Basic validation for hex private key (0x-prefixed, 66 chars typical)
+    const isHex = /^0x[0-9a-fA-F]{64}$/.test(trimmed)
+    if (!isHex) {
+      setPkSaved('Invalid private key format. Expected 0x + 64 hex chars.')
+      return
+    }
+    saveLocalPrivateKey(trimmed)
+    setPkSaved('Saved! This key is stored locally in your browser for testnet only.')
+    setLocalPk('')
+    setTimeout(() => setPkSaved(''), 4000)
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -240,6 +259,37 @@ export default function SettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {/* Testnet Private Key for Sending (Hackathon) */}
+                  <div className="space-y-2">
+                    <Label htmlFor="sepoliaPk">Sepolia Testnet Private Key</Label>
+                    <Input
+                      id="sepoliaPk"
+                      type="password"
+                      placeholder="0x... (testnet only)"
+                      value={localPk}
+                      onChange={(e) => setLocalPk(e.target.value)}
+                      className="h-12"
+                      aria-describedby="sepoliaPkHelp"
+                    />
+                    <div className="flex items-center space-x-2">
+                      <Button size="sm" onClick={handleSavePk}>
+                        Save Key (Local)
+                      </Button>
+                      <span id="sepoliaPkHelp" className="text-xs text-gray-600">
+                        Used only for Sepolia testnet sending during the hackathon. Stored in your browser.
+                      </span>
+                    </div>
+                    {pkSaved && (
+                      <p className="text-sm text-green-700">{pkSaved}</p>
+                    )}
+                    <Alert className="mt-2">
+                      <Shield className="h-4 w-4" />
+                      <AlertDescription>
+                        Never use a mainnet private key here. For production, keys must be managed securely on the backend.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+
                   <div className="grid md:grid-cols-2 gap-4">
                     <Button variant="outline" className="justify-start">
                       <Download className="h-4 w-4 mr-2" />

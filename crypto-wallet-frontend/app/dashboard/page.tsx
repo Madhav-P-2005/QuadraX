@@ -84,16 +84,16 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200">
+      <header className="bg-white/80 backdrop-blur border-b border-gray-200 sprout-anim">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <Link href="/" className="flex items-center space-x-2">
-                <Wallet className="h-8 w-8 text-indigo-600" />
-                <span className="text-2xl font-bold text-gray-900">CryptoWallet</span>
+                <Wallet className="h-8 w-8 text-green-600" />
+                <span className="text-2xl font-bold text-gray-900">SPROUT-WALLET</span>
               </Link>
               <div className="flex items-center space-x-2">
-                <Network className="h-4 w-4 text-gray-500" />
+                <Network className="h-4 w-4 text-gray-500" aria-hidden="true" />
                 <span className="text-sm text-gray-600">
                   {wallet.network === 'sepolia' ? 'Testnet' : 'Mainnet'}
                 </span>
@@ -109,8 +109,9 @@ export default function Dashboard() {
                 size="sm"
                 onClick={toggleDemoMode}
                 className="flex items-center space-x-2"
+                aria-label={wallet.isDemoMode ? 'Switch to live mode' : 'Switch to demo mode'}
               >
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {wallet.isDemoMode ? 'Demo Mode' : 'Live Mode'}
                 </span>
@@ -121,20 +122,21 @@ export default function Dashboard() {
                 size="sm"
                 onClick={toggleELI5Mode}
                 className="flex items-center space-x-2"
+                aria-label={user.preferences.elai5Mode ? 'Turn off ELI5 explanations' : 'Turn on ELI5 explanations'}
               >
-                <Shield className="h-4 w-4" />
+                <Shield className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {user.preferences.elai5Mode ? 'ELI5 On' : 'ELI5 Off'}
                 </span>
               </Button>
 
-              <Button variant="ghost" size="sm">
-                <Bell className="h-4 w-4" />
+              <Button variant="ghost" size="sm" aria-label="Notifications">
+                <Bell className="h-4 w-4" aria-hidden="true" />
               </Button>
 
               <Link href="/settings">
-                <Button variant="ghost" size="sm">
-                  <Settings className="h-4 w-4" />
+                <Button variant="ghost" size="sm" aria-label="Settings">
+                  <Settings className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
 
@@ -170,26 +172,26 @@ export default function Dashboard() {
           transition={{ delay: 0.1 }}
           className="mb-8"
         >
-          <Card className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white">
+          <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg">
             <CardContent className="p-8">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <p className="text-indigo-100 mb-1">Total Balance</p>
+                  <p className="text-emerald-100 mb-1">Total Balance</p>
                   <h2 className="text-4xl font-bold">{formatCurrency(wallet.balanceUSD)}</h2>
-                  <p className="text-indigo-100 mt-1">
+                  <p className="text-emerald-100 mt-1">
                     {wallet.balance} ETH
                   </p>
                 </div>
                 <div className="flex space-x-4">
                   <Link href="/send">
-                    <Button size="lg" className="bg-white text-indigo-600 hover:bg-gray-100">
+                    <Button size="xl" variant="elevated" className="text-green-700">
                       <Send className="h-5 w-5 mr-2" />
                       Send
                     </Button>
                   </Link>
                   <Link href="/receive">
-                    <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-indigo-600">
-                      <ArrowDown className="h-5 w-5 mr-2" />
+                    <Button size="xl" variant="outline" className="border-white text-white hover:bg-white hover:text-green-700">
+                      <ArrowDown className="h-5 w-5 mr-2" aria-hidden="true" />
                       Receive
                     </Button>
                   </Link>
@@ -200,7 +202,7 @@ export default function Dashboard() {
               <div className="bg-white/10 rounded-lg p-4">
                 <p className="text-sm text-indigo-100 mb-2">Your Wallet Address</p>
                 <div className="flex items-center justify-between">
-                  <code className="text-sm bg-white/20 px-3 py-1 rounded">
+                  <code className="text-sm bg-white/20 px-3 py-1 rounded-lg">
                     {wallet.address.slice(0, 6)}...{wallet.address.slice(-4)}
                   </code>
                   <Button
@@ -208,6 +210,7 @@ export default function Dashboard() {
                     variant="ghost"
                     className="text-white hover:bg-white/20"
                     onClick={() => navigator.clipboard.writeText(wallet.address)}
+                    aria-label="Copy wallet address"
                   >
                     Copy
                   </Button>
@@ -230,7 +233,7 @@ export default function Dashboard() {
                 <CardTitle className="flex items-center justify-between">
                   Recent Transactions
                   <Link href="/history">
-                    <Button variant="ghost" size="sm">
+                    <Button variant="ghost" size="sm" aria-label="View all transactions">
                       View All
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
@@ -244,9 +247,9 @@ export default function Dashboard() {
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center justify-center w-10 h-10 bg-gray-100 rounded-full">
                           {transaction.type === 'sent' ? (
-                            <Send className="h-5 w-5 text-red-500" />
+                            <Send className="h-5 w-5 text-red-500" aria-hidden="true" />
                           ) : (
-                            <ArrowDown className="h-5 w-5 text-green-500" />
+                            <ArrowDown className="h-5 w-5 text-green-500" aria-hidden="true" />
                           )}
                         </div>
                         <div>
@@ -302,18 +305,18 @@ export default function Dashboard() {
               <CardContent className="space-y-3">
                 <Link href="/send">
                   <Button className="w-full justify-start" variant="outline">
-                    <Send className="h-4 w-4 mr-3" />
+                    <Send className="h-4 w-4 mr-3" aria-hidden="true" />
                     Send Crypto
                   </Button>
                 </Link>
                 <Link href="/receive">
                   <Button className="w-full justify-start" variant="outline">
-                    <ArrowDown className="h-4 w-4 mr-3" />
+                    <ArrowDown className="h-4 w-4 mr-3" aria-hidden="true" />
                     Receive Crypto
                   </Button>
                 </Link>
                 <Button className="w-full justify-start" variant="outline">
-                  <TrendingUp className="h-4 w-4 mr-3" />
+                  <TrendingUp className="h-4 w-4 mr-3" aria-hidden="true" />
                   View Analytics
                 </Button>
               </CardContent>
@@ -354,7 +357,7 @@ export default function Dashboard() {
               <Card className="border-yellow-200 bg-yellow-50">
                 <CardHeader>
                   <CardTitle className="text-yellow-800 flex items-center">
-                    <Shield className="h-5 w-5 mr-2" />
+                    <Shield className="h-5 w-5 mr-2" aria-hidden="true" />
                     Security Tip
                   </CardTitle>
                 </CardHeader>
