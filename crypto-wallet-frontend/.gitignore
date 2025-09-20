@@ -1,0 +1,190 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Environment variables - ALL variations
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+.env.backup
+.env.build
+*.env
+!.env.example
+
+# Config files with sensitive data - ALL
+config/
+config/*.js
+config/*.json
+config/*.ts
+*.config.js
+*.config.json
+
+# Next.js build output - ALL
+.next/
+.next
+out/
+build/
+dist/
+
+# Production build
+build/
+dist/
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+coverage.json
+*.lcov
+.nyc_output
+
+# Logs - ALL
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Optional npm cache directory
+.npm
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+# Optional eslint cache
+.eslintcache
+
+# Optional stylelint cache
+.stylelintcache
+
+# Microbundle cache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+*.tar.gz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# parcel-bundler cache (https://parceljs.org/)
+.cache
+.parcel-cache
+
+# Gatsby files
+.cache/
+public
+
+# Storybook build outputs
+.out
+.storybook-out
+
+# Temporary folders
+tmp/
+temp/
+.tmp/
+.temp/
+
+# OS generated files - ALL
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.stackdump
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+
+# IDE files - ALL
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.metadata
+.classpath
+.c9/
+*.launch
+.settings/
+.vscode/
+.history/
+
+# TypeScript
+*.tsbuildinfo
+.tscache/
+
+# Vercel
+.vercel
+
+# Testing
+test-results/
+playwright-report/
+playwright/.cache/
+cypress/
+.nyc_output
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Keys and certificates
+*.key
+*.pem
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Sensitive files
+secrets/
+secrets.json
+credentials.json
+firebase-service-account-key.json
+
+# Local development
+.env.local
+.env.development.local
+.env.test.local
+
+# Build artifacts
+.swc/
+.next/cache/
+.next/static/
+.next/server/
+
+# Chrome extension
+chrome-extension/
+
+# Firefox extension
+firefox-extension/
